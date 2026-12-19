@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudySprint — Smart Study Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #070b14;
+  --bg-2: #0a1120;
+  --card: #0d1424;
+  --card-2: #111a2e;
+  --border: #1a2438;
+  --text: #f1f5f9;
+  --muted: #9aa7bd;
+  --accent: #5eead4;
+  --accent-ink: #052e2b;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  --radius: 18px;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
+
+[data-theme="light"] {
+  --bg: #f4f7fb;
+  --bg-2: #ffffff;
+  --card: #ffffff;
+  --card-2: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #0d9488;
+  --accent-ink: #ffffff;
+  --purple: #7c3aed;
+  --blue: #2563eb;
+  --amber: #b45309;
+  --red: #dc2626;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(900px 400px at 85% 10%, rgba(167, 139, 250, 0.07), transparent 60%),
+    radial-gradient(700px 400px at 20% 0%, rgba(94, 234, 212, 0.05), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+svg.lucide, [data-lucide] { width: 20px; height: 20px; stroke-width: 1.8; }
+
+.app { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 272px; flex-shrink: 0;
+  background: var(--bg-2);
+  border-right: 1px solid var(--border);
+  padding: 28px 12px 0;
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 14px; padding: 0 8px 36px; }
+.brand-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg, #5eead4, #2dd4bf);
+  display: grid; place-items: center; color: #053b36;
+  box-shadow: 0 8px 28px rgba(94, 234, 212, 0.35);
+}
+.brand-logo [data-lucide] { width: 26px; height: 26px; }
+.brand-name { font-size: 20px; font-weight: 600; }
+.brand-name span { color: var(--purple); background: linear-gradient(90deg, #8be9fd, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+.nav { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border: 0; background: transparent;
+  color: var(--muted); font-size: 16px; text-align: left;
+  border-radius: 12px; position: relative; transition: .18s;
+}
+.nav-item:hover { color: var(--text); background: var(--card-2); }
+.nav-item.active { background: rgba(94, 234, 212, 0.12); color: var(--text); }
+[data-theme="light"] .nav-item.active { background: rgba(13, 148, 136, 0.12); }
+.nav-item.active::before {
+  content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px;
+  width: 4px; border-radius: 4px; background: var(--accent);
+}
+
+.side-bottom { margin-top: auto; padding: 0 4px; }
+.mini-goal {
+  border: 1px solid var(--border); background: var(--card);
+  border-radius: 16px; padding: 18px; margin-bottom: 18px;
+}
+.mini-goal-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.mini-goal-row strong { color: var(--text); font-weight: 500; }
+.mini-goal-sub { font-size: 14px; color: var(--muted); margin-top: 12px; }
+.side-note { border-top: 1px solid var(--border); margin: 0 -16px; padding: 22px 28px; font-size: 14px; color: var(--muted); }
+
+.bar { height: 8px; border-radius: 8px; background: var(--card-2); overflow: hidden; }
+.bar-fill { height: 100%; width: 0%; border-radius: 8px; background: linear-gradient(90deg, #2dd4bf, #5eead4); transition: width .5s; }
+
+/* Topbar */
+.main { flex: 1; min-width: 0; }
+.topbar {
+  height: 104px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px; gap: 12px;
+}
+.streak-pill {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 12px 22px 12px 18px; font-size: 15px; color: var(--muted);
+  background: var(--card);
+  margin-right: auto;
+}
+.streak-pill [data-lucide] { width: 18px; height: 18px; }
+.streak-pill.hot { color: var(--amber); border-color: rgba(251, 191, 36, .4); }
+.icon-btn {
+  width: 56px; height: 56px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--card);
+  display: grid; place-items: center; color: var(--text);
+}
+.icon-btn:hover { border-color: var(--accent); }
+.menu-btn { display: none; }
+
+.content { padding: 28px 48px 64px; max-width: 1500px; }
+
+/* Banner */
+.banner {
+  display: flex; align-items: center; gap: 16px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.07);
+  border-radius: 16px; padding: 18px 24px; margin-bottom: 36px;
+  color: var(--text);
+}
+.banner [data-lucide] { color: var(--amber); }
+.banner p { flex: 1; font-size: 17px; }
+.btn-outline {
+  border: 1px solid rgba(251, 191, 36, 0.5); background: transparent;
+  color: var(--amber); border-radius: 999px; padding: 8px 18px; font-size: 15px;
+}
+
+/* Header */
+.eyebrow { color: var(--accent); letter-spacing: .22em; font-size: 14px; font-weight: 500; text-transform: uppercase; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 36px; flex-wrap: wrap; }
+.page-head h1 { font-size: 46px; font-weight: 600; margin: 10px 0 14px; letter-spacing: -.02em; }
+.page-head p { color: var(--muted); font-size: 19px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  border: 0; border-radius: 14px; padding: 18px 30px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 18px; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(94, 234, 212, 0.3);
+  transition: transform .15s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+.btn.danger { background: transparent; color: var(--red); border: 1px solid rgba(248, 113, 113, .5); box-shadow: none; }
+.btn.small { padding: 10px 18px; font-size: 15px; border-radius: 12px; }
+
+/* Cards */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-bottom: 36px; }
+.grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; margin-bottom: 36px; }
+.grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 28px; }
+
+.stat {
+  border: 1px solid var(--border); background: var(--card);
+  border-radius: var(--radius); padding: 26px 28px; min-height: 180px;
+}
+.stat.hl { border-color: rgba(94, 234, 212, 0.5); box-shadow: 0 14px 40px -18px rgba(94, 234, 212, .5); }
+.stat-top { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.stat-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
+.ico-teal { background: rgba(94, 234, 212, .13); color: var(--accent); }
+.ico-purple { background: rgba(167, 139, 250, .14); color: var(--purple); }
+.ico-blue { background: rgba(96, 165, 250, .14); color: var(--blue); }
+.ico-amber { background: rgba(251, 191, 36, .14); color: var(--amber); }
+.stat-label { font-size: 15px; letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+.stat-value { font-size: 40px; font-weight: 600; margin-bottom: 8px; letter-spacing: -.01em; }
+.stat-sub { color: var(--muted); font-size: 17px; }
+
+.panel { border: 1px solid var(--border); background: var(--card); border-radius: var(--radius); overflow: hidden; margin-bottom: 28px; }
+.panel-head { padding: 28px 32px 22px; border-bottom: 1px solid var(--border); }
+.panel-head h3 { font-size: 20px; font-weight: 600; }
+.panel-head p { color: var(--muted); font-size: 16px; margin-top: 6px; }
+.panel-body { padding: 24px 28px 28px; }
+.chart-box { position: relative; height: 280px; }
+
+.empty {
+  border: 1px dashed var(--border); border-radius: 16px; background: var(--bg-2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 44px 24px; min-height: 240px; gap: 10px; color: var(--muted);
+}
+.empty [data-lucide] { width: 40px; height: 40px; opacity: .8; }
+.empty strong { color: var(--text); font-size: 19px; font-weight: 500; }
+.empty span { font-size: 17px; max-width: 360px; }
+
+/* Forms */
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.field input, .field select, .field textarea {
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; font-size: 17px; outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { min-height: 100px; resize: vertical; }
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--border); background: var(--card-2); color: var(--muted);
+  padding: 8px 16px; border-radius: 999px; font-size: 15px;
+}
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.range-row { display: flex; align-items: center; gap: 16px; }
+.range-row input[type=range] { flex: 1; accent-color: var(--accent); padding: 0; }
+.range-row strong { min-width: 28px; text-align: right; }
+
+/* Subject cards */
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+.subject-card { border: 1px solid var(--border); background: var(--card); border-radius: var(--radius); padding: 26px; }
+.subject-card h4 { font-size: 21px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tag { font-size: 13px; padding: 5px 12px; border-radius: 999px; font-weight: 500; }
+.tag.good { background: rgba(94, 234, 212, .14); color: var(--accent); }
+.tag.warn { background: rgba(251, 191, 36, .14); color: var(--amber); }
+.tag.neutral { background: var(--card-2); color: var(--muted); }
+.kv { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 16px; }
+.kv:last-of-type { border-bottom: 0; }
+.kv strong { color: var(--text); font-weight: 500; }
+.tip { margin-top: 16px; font-size: 15px; color: var(--muted); line-height: 1.5; }
+
+/* Goals */
+.goal-row { display: grid; grid-template-columns: 180px 1fr 140px; gap: 20px; align-items: center; padding: 14px 0; }
+.goal-row .bar { height: 10px; }
+.goal-row span.r { text-align: right; color: var(--muted); font-size: 15px; }
+
+/* Calendar */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.cal-head h3 { font-size: 22px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cal-dow { text-align: center; color: var(--muted); font-size: 13px; letter-spacing: .12em; padding: 6px 0; text-transform: uppercase; }
+.cal-cell {
+  aspect-ratio: 1.25; border: 1px solid var(--border); border-radius: 12px;
+  padding: 8px 10px; font-size: 14px; color: var(--muted); background: var(--card-2);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.cal-cell.blank { background: transparent; border-color: transparent; }
+.cal-cell.today { border-color: var(--accent); color: var(--text); }
+.cal-cell small { color: var(--text); font-size: 12px; }
+.lvl1 { background: rgba(94, 234, 212, .12); }
+.lvl2 { background: rgba(94, 234, 212, .24); }
+.lvl3 { background: rgba(94, 234, 212, .4); }
+.lvl4 { background: rgba(94, 234, 212, .6); color: #052e2b; }
+.lvl4 small { color: #052e2b; }
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 500; }
+td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 16px; }
+tr:last-child td { border-bottom: 0; }
+.del { border: 0; background: transparent; color: var(--muted); padding: 6px; border-radius: 8px; }
+.del:hover { color: var(--red); background: rgba(248, 113, 113, .1); }
+.toolbar { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+.toolbar input, .toolbar select { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; font-size: 16px; outline: none; }
+
+.row-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 30px);
+  background: var(--accent); color: var(--accent-ink); padding: 14px 24px; border-radius: 14px;
+  font-weight: 600; opacity: 0; pointer-events: none; transition: .3s; z-index: 50;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .grid-2, .grid-eq { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .sidebar { position: fixed; z-index: 40; left: 0; top: 0; transform: translateX(-100%); transition: .25s; }
+  .sidebar.open { transform: none; box-shadow: var(--shadow); }
+  .menu-btn { display: grid; }
+  .topbar { padding: 0 20px; height: 84px; }
+  .icon-btn { width: 46px; height: 46px; }
+  .content { padding: 20px; }
+  .page-head h1 { font-size: 34px; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .form { grid-template-columns: 1fr; }
+  .goal-row { grid-template-columns: 1fr; gap: 8px; }
+  .goal-row span.r { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><i data-lucide="graduation-cap"></i></div>
+        <div>
+          <div class="brand-name">Study<span>Sprint</span></div>
+          <div class="brand-sub">Smart study planner</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+        <button class="nav-item" data-view="log"><i data-lucide="plus-circle"></i><span>Log Session</span></button>
+        <button class="nav-item" data-view="subjects"><i data-lucide="brain-circuit"></i><span>Subject Intelligence</span></button>
+        <button class="nav-item" data-view="analytics"><i data-lucide="bar-chart-3"></i><span>Analytics</span></button>
+        <button class="nav-item" data-view="goals"><i data-lucide="target"></i><span>Weekly Goals</span></button>
+        <button class="nav-item" data-view="calendar"><i data-lucide="calendar-days"></i><span>Study Calendar</span></button>
+        <button class="nav-item" data-view="history"><i data-lucide="history"></i><span>Study History</span></button>
+        <button class="nav-item" data-view="settings"><i data-lucide="settings"></i><span>Settings</span></button>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="mini-goal">
+          <div class="mini-goal-row"><span>Weekly goal</span><strong id="miniPct">0%</strong></div>
+          <div class="bar"><div class="bar-fill" id="miniBar"></div></div>
+          <div class="mini-goal-sub" id="miniText">0m of 20h</div>
+        </div>
+        <div class="side-note">Your records are saved in this browser only.</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+        <div class="streak-pill"><i data-lucide="flame"></i><span id="streakText">0 days streak</span></div>
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle theme"><i data-lucide="sun"></i></button>
+      </header>
+
+      <main class="content" id="view"></main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+/* StudySprint — Smart Study Planner
+   Vanilla JS + Chart.js + LocalStorage. No backend. */
+
+const STORE_KEY = "studysprint.v1";
+const DEFAULTS = { sessions: [], settings: { weeklyGoalHours: 20, subjectGoals: {}, theme: "dark" } };
+const PALETTE = ["#5eead4", "#a78bfa", "#60a5fa", "#fbbf24", "#f472b6", "#34d399", "#fb923c", "#22d3ee"];
+
+let state = load();
+let currentView = "overview";
+let calMonth = new Date();
+let charts = [];
+
+/* ---------- storage ---------- */
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (raw) return { sessions: raw.sessions || [], settings: { ...DEFAULTS.settings, ...(raw.settings || {}) } };
+  } catch (e) {}
+  return structuredClone(DEFAULTS);
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => ymd(new Date());
+const parseKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+function fmt(min) {
+  min = Math.round(min);
+  if (min <= 0) return "0m";
+  const h = Math.floor(min / 60), m = min % 60;
+  if (!h) return `${m}m`;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+function fmtBig(min) { return min <= 0 ? "0h" : fmt(min); }
+
+function startOfWeek(d) {
+  const x = new Date(d); x.setHours(0, 0, 0, 0);
+  const day = (x.getDay() + 6) % 7; // Monday = 0
+  x.setDate(x.getDate() - day);
+  return x;
+}
+const sum = (arr) => arr.reduce((a, s) => a + s.minutes, 0);
+const weekSessions = () => {
+  const start = ymd(startOfWeek(new Date()));
+  return state.sessions.filter((s) => s.date >= start);
+};
+
+function subjectStats() {
+  const map = {};
+  state.sessions.forEach((s) => {
+    const k = s.subject;
+    map[k] = map[k] || { name: k, minutes: 0, sessions: 0, focusSum: 0, last: "" };
+    map[k].minutes += s.minutes;
+    map[k].sessions++;
+    map[k].focusSum += s.focus || 3;
+    if (s.date > map[k].last) map[k].last = s.date;
+  });
+  return Object.values(map).sort((a, b) => b.minutes - a.minutes);
+}
+
+function streak() {
+  const days = new Set(state.sessions.map((s) => s.date));
+  let d = new Date();
+  if (!days.has(ymd(d))) d = addDays(d, -1);
+  let n = 0;
+  while (days.has(ymd(d))) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function killCharts() { charts.forEach((c) => c.destroy()); charts = []; }
+function chartColors() {
+  const light = document.documentElement.dataset.theme === "light";
+  return { text: light ? "#64748b" : "#9aa7bd", grid: light ? "#e2e8f0" : "#1a2438" };
+}
+function baseOpts() {
+  const c = chartColors();
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: c.text } } },
+    scales: {
+      x: { ticks: { color: c.text }, grid: { color: c.grid } },
+      y: { ticks: { color: c.text }, grid: { color: c.grid }, beginAtZero: true },
+    },
+  };
+}
+
+/* ---------- components ---------- */
+function statCard(icon, tone, label, value, sub, hl = false) {
+  return `<div class="stat ${hl ? "hl" : ""}">
+    <div class="stat-top"><div class="stat-ico ico-${tone}"><i data-lucide="${icon}"></i></div><div class="stat-label">${label}</div></div>
+    <div class="stat-value">${value}</div><div class="stat-sub">${sub}</div></div>`;
+}
+function empty(icon, title, text) {
+  return `<div class="empty"><i data-lucide="${icon}"></i><strong>${title}</strong><span>${text}</span></div>`;
+}
+function panel(title, sub, body) {
+  return `<section class="panel"><div class="panel-head"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ""}</div><div class="panel-body">${body}</div></section>`;
+}
+
+/* ---------- views ---------- */
+const views = {
+  overview() {
+    const total = sum(state.sessions);
+    const days = new Set(state.sessions.map((s) => s.date)).size;
+    const avg = days ? total / days : 0;
+    const goalMin = state.settings.weeklyGoalHours * 60;
+    const wk = sum(weekSessions());
+    const pct = goalMin ? Math.min(100, Math.round((wk / goalMin) * 100)) : 0;
+    const subs = subjectStats();
+    const most = subs[0];
+    const least = subs.length > 1 ? subs[subs.length - 1] : null;
+    const loggedToday = state.sessions.some((s) => s.date === todayKey());
+    const dateStr = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+
+    return `
+      ${loggedToday ? "" : `<div class="banner"><i data-lucide="bell-ring"></i><p>Nothing logged today. Even a 25 minute block keeps your streak alive.</p><button class="btn-outline" data-go="log">Log now</button></div>`}
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">${dateStr}</div>
+          <h1>Welcome back</h1>
+          <p>Here is exactly where your study time is going this week, and what deserves your attention next.</p>
+        </div>
+        <button class="btn" data-go="log"><i data-lucide="plus"></i>Log session</button>
+      </div>
+
+      <div class="grid-3">
+        ${statCard("clock", "teal", "Total study time", fmtBig(total), `${fmt(total)} across ${days} study day${days === 1 ? "" : "s"}`, true)}
+        ${statCard("layers", "purple", "Study sessions", state.sessions.length, state.sessions.length ? "Sessions logged so far" : "No sessions logged yet")}
+        ${statCard("calendar-clock", "blue", "Average daily time", fmt(avg), days ? "Across days you studied" : "Waiting for your first session")}
+        ${statCard("target", "teal", "Weekly goal", pct + "%", `${fmt(wk)} of ${state.settings.weeklyGoalHours}h`)}
+        ${statCard("trophy", "purple", "Most studied", most ? esc(most.name) : "—", most ? `${fmt(most.minutes)} total` : "Log a session to see this")}
+        ${statCard("alert-triangle", "amber", "Needs attention", least ? esc(least.name) : "—", least ? `Only ${fmt(least.minutes)} so far` : "Add a second subject to compare")}
+      </div>
+
+      <div class="grid-2">
+        <section class="panel" style="margin:0">
+          <div class="panel-head"><h3>Daily study activity</h3><p>Last 14 days</p></div>
+          <div class="panel-body">${state.sessions.length && hasRecent(14)
+            ? `<div class="chart-box"><canvas id="c-daily"></canvas></div>`
+            : empty("calendar", "No activity in the last 14 days", "Your daily study line appears here as soon as you log a session.")}</div>
+        </section>
+        <section class="panel" style="margin:0">
+          <div class="panel-head"><h3>Subject split</h3><p>Share of your recorded study time</p></div>
+          <div class="panel-body">${subs.length
+            ? `<div class="chart-box"><canvas id="c-split"></canvas></div>`
+            : empty("pie-chart", "No subject data yet", "Once you log sessions, this ring shows how your study time is divided.")}</div>
+        </section>
+      </div>`;
+  },
+
+  log() {
+    const subs = subjectStats().map((s) => `<option value="${esc(s.name)}">`).join("");
+    return `
+      <div class="page-head"><div><div class="eyebrow">Log session</div><h1>Record a study block</h1><p>Be honest and specific. Accurate data is what makes the insights useful.</p></div></div>
+      <section class="panel"><div class="panel-body">
+        <form class="form" id="logForm">
+          <div class="field"><label>Subject</label><input id="f-subject" list="subjList" placeholder="e.g. Physics" required maxlength="40" /><datalist id="subjList">${subs}</datalist></div>
+          <div class="field"><label>Date</label><input id="f-date" type="date" value="${todayKey()}" max="${todayKey()}" required /></div>
+          <div class="field"><label>Hours</label><input id="f-h" type="number" min="0" max="16" value="0" /></div>
+          <div class="field"><label>Minutes</label><input id="f-m" type="number" min="0" max="59" value="45" /></div>
+          <div class="field full"><label>Quick duration</label>
+            <div class="chips">${[25, 45, 60, 90, 120].map((m) => `<button type="button" class="chip" data-q="${m}">${fmt(m)}</button>`).join("")}</div></div>
+          <div class="field full"><label>Focus level</label>
+            <div class="range-row"><input id="f-focus" type="range" min="1" max="5" value="3" /><strong id="focusVal">3</strong></div></div>
+          <div class="field full"><label>Notes (optional)</label><textarea id="f-notes" placeholder="What did you cover?"></textarea></div>
+          <div class="field full"><button class="btn" type="submit"><i data-lucide="check"></i>Save session</button></div>
+        </form>
+      </div></section>`;
+  },
+
+  subjects() {
+    const subs = subjectStats();
+    if (!subs.length) return head("Subject Intelligence", "See which subjects get your time, and which are being neglected.") +
+      panel("No subjects yet", "", empty("brain-circuit", "Nothing to analyse yet", "Log a few sessions and each subject gets its own breakdown."));
+    const total = sum(state.sessions);
+    const avgShare = 100 / subs.length;
+    return head("Subject Intelligence", "A breakdown of every subject, with a plain-language nudge.") + `<div class="subject-grid">${subs.map((s, i) => {
+      const share = Math.round((s.minutes / total) * 100);
+      const focus = (s.focusSum / s.sessions).toFixed(1);
+      let tag = "neutral", label = "On track", tip = "Balanced attention. Keep this rhythm going.";
+      if (subs.length > 1 && share < avgShare * 0.6) { tag = "warn"; label = "Needs attention"; tip = "This subject is getting far less time than your average. Try a short block this week."; }
+      else if (subs.length > 1 && i === 0) { tag = "good"; label = "Top subject"; tip = "Your strongest habit. Make sure it is not crowding out the others."; }
+      const daysAgo = Math.round((parseKey(todayKey()) - parseKey(s.last)) / 864e5);
+      return `<div class="subject-card"><h4>${esc(s.name)}<span class="tag ${tag}">${label}</span></h4>
+        <div class="kv"><span>Total time</span><strong>${fmt(s.minutes)}</strong></div>
+        <div class="kv"><span>Sessions</span><strong>${s.sessions}</strong></div>
+        <div class="kv"><span>Share of study</span><strong>${share}%</strong></div>
+        <div class="kv"><span>Average focus</span><strong>${focus} / 5</strong></div>
+        <div class="kv"><span>Last studied</span><strong>${daysAgo === 0 ? "Today" : daysAgo + "d ago"}</strong></div>
+        <div class="tip">${tip}</div></div>`;
+    }).join("")}</div>`;
+  },
+
+  analytics() {
+    if (!state.sessions.length) return head("Analytics", "Patterns in how and when you study.") +
+      panel("No data yet", "", empty("bar-chart-3", "No analytics yet", "Charts appear after your first logged session."));
+    return head("Analytics", "Patterns in how and when you study.") + `
+      <div class="grid-eq">
+        ${panel("By weekday", "Total minutes per day of the week", `<div class="chart-box"><canvas id="c-weekday"></canvas></div>`)}
+        ${panel("Weekly trend", "Last 8 weeks, in hours", `<div class="chart-box"><canvas id="c-weekly"></canvas></div>`)}
+      </div>
+      <div class="grid-eq">
+        ${panel("Focus by subject", "Average focus rating out of 5", `<div class="chart-box"><canvas id="c-focus"></canvas></div>`)}
+        ${panel("Session length", "How long your sessions usually run", `<div class="chart-box"><canvas id="c-len"></canvas></div>`)}
+      </div>`;
+  },
+
+  goals() {
+    const goalMin = state.settings.weeklyGoalHours * 60;
+    const wk = weekSessions();
+    const total = sum(wk);
+    const pct = goalMin ? Math.min(100, Math.round((total / goalMin) * 100)) : 0;
+    const subs = subjectStats();
+    const byWeekSub = {};
+    wk.forEach((s) => (byWeekSub[s.subject] = (byWeekSub[s.subject] || 0) + s.minutes));
+    const goals = state.settings.subjectGoals;
+    return head("Weekly Goals", "Set a target, then watch the week fill up.") + `
+      <section class="panel"><div class="panel-head"><h3>Overall weekly goal</h3><p>Resets every Monday</p></div><div class="panel-body">
+        <div class="goal-row"><strong>${fmt(total)} of ${state.settings.weeklyGoalHours}h</strong><div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div><span class="r">${pct}%</span></div>
+        <form class="toolbar" id="goalForm" style="margin-top:12px">
+          <input id="g-hours" type="number" min="1" max="100" value="${state.settings.weeklyGoalHours}" />
+          <button class="btn small" type="submit">Update goal</button>
+        </form></div></section>
+      <section class="panel"><div class="panel-head"><h3>Subject targets</h3><p>Optional hours per week for each subject</p></div><div class="panel-body">
+        ${subs.length ? subs.map((s) => {
+          const g = Number(goals[s.name] || 0), done = byWeekSub[s.name] || 0;
+          const p = g ? Math.min(100, Math.round((done / (g * 60)) * 100)) : 0;
+          return `<div class="goal-row"><strong>${esc(s.name)}</strong>
+            <div class="bar"><div class="bar-fill" style="width:${p}%"></div></div>
+            <span class="r"><input class="sg" data-sub="${esc(s.name)}" type="number" min="0" max="60" value="${g || ""}" placeholder="hrs" style="width:64px;background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px"> ${fmt(done)}</span></div>`;
+        }).join("") : empty("target", "No subjects yet", "Log a session first, then set targets for each subject.")}
+      </div></section>`;
+  },
+
+  calendar() {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const first = new Date(y, m, 1), daysIn = new Date(y, m + 1, 0).getDate();
+    const offset = (first.getDay() + 6) % 7;
+    const perDay = {};
+    state.sessions.forEach((s) => (perDay[s.date] = (perDay[s.date] || 0) + s.minutes));
+    let cells = "";
+    for (let i = 0; i < offset; i++) cells += `<div class="cal-cell blank"></div>`;
+    for (let d = 1; d <= daysIn; d++) {
+      const key = `${y}-${pad(m + 1)}-${pad(d)}`, mins = perDay[key] || 0;
+      const lvl = !mins ? "" : mins < 45 ? "lvl1" : mins < 90 ? "lvl2" : mins < 180 ? "lvl3" : "lvl4";
+      cells += `<div class="cal-cell ${lvl} ${key === todayKey() ? "today" : ""}"><span>${d}</span><small>${mins ? fmt(mins) : ""}</small></div>`;
+    }
+    return head("Study Calendar", "Darker days mean more time studied.") + `
+      <section class="panel"><div class="panel-body">
+        <div class="cal-head"><button class="icon-btn" data-cal="-1" style="width:44px;height:44px"><i data-lucide="chevron-left"></i></button>
+          <h3>${first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
+          <button class="icon-btn" data-cal="1" style="width:44px;height:44px"><i data-lucide="chevron-right"></i></button></div>
+        <div class="cal-grid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>
+      </div></section>`;
+  },
+
+  history() {
+    const subs = subjectStats();
+    return head("Study History", "Every session you have logged.") + `
+      <section class="panel"><div class="panel-body">
+        <div class="toolbar">
+          <input id="h-search" placeholder="Search notes or subject" />
+          <select id="h-sub"><option value="">All subjects</option>${subs.map((s) => `<option>${esc(s.name)}</option>`).join("")}</select>
+        </div>
+        <div class="table-wrap" id="histTable"></div>
+      </div></section>`;
+  },
+
+  settings() {
+    return head("Settings", "Everything stays in this browser.") + `
+      <section class="panel"><div class="panel-head"><h3>Preferences</h3></div><div class="panel-body">
+        <div class="row-actions">
+          <button class="btn ghost small" id="s-theme"><i data-lucide="sun-moon"></i>Switch theme</button>
+          <button class="btn ghost small" id="s-export"><i data-lucide="download"></i>Export JSON</button>
+          <label class="btn ghost small" style="cursor:pointer"><i data-lucide="upload"></i>Import JSON<input id="s-import" type="file" accept="application/json" hidden></label>
+          <button class="btn ghost small" id="s-demo"><i data-lucide="wand-2"></i>Load demo data</button>
+          <button class="btn danger small" id="s-clear"><i data-lucide="trash-2"></i>Clear all data</button>
+        </div></div></section>`;
+  },
+};
+
+function head(title, sub) {
+  return `<div class="page-head"><div><div class="eyebrow">${title}</div><h1>${title}</h1><p>${sub}</p></div></div>`;
+}
+function hasRecent(n) {
+  const start = ymd(addDays(new Date(), -(n - 1)));
+  return state.sessions.some((s) => s.date >= start);
+}
+
+/* ---------- charts per view ---------- */
+function drawCharts() {
+  killCharts();
+  const subs = subjectStats();
+  const mk = (id, cfg) => { const el = document.getElementById(id); if (el) charts.push(new Chart(el, cfg)); };
+
+  if (currentView === "overview") {
+    const labels = [], data = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = addDays(new Date(), -i), k = ymd(d);
+      labels.push(d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+      data.push(+(sum(state.sessions.filter((s) => s.date === k)) / 60).toFixed(2));
+    }
+    mk("c-daily", { type: "line", data: { labels, datasets: [{ label: "Hours", data, borderColor: "#5eead4", backgroundColor: "rgba(94,234,212,.15)", fill: true, tension: 0.35, pointRadius: 3 }] }, options: { ...baseOpts(), plugins: { legend: { display: false } } } });
+    mk("c-split", { type: "doughnut", data: { labels: subs.map((s) => s.name), datasets: [{ data: subs.map((s) => s.minutes), backgroundColor: PALETTE, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: chartColors().text } } } } });
+  }
+
+  if (currentView === "analytics") {
+    const wd = [0, 0, 0, 0, 0, 0, 0];
+    state.sessions.forEach((s) => (wd[(parseKey(s.date).getDay() + 6) % 7] += s.minutes));
+    mk("c-weekday", { type: "bar", data: { labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], datasets: [{ label: "Minutes", data: wd, backgroundColor: "#5eead4", borderRadius: 8 }] }, options: { ...baseOpts(), plugins: { legend: { display: false } } } });
+
+    const wl = [], wdata = [];
+    for (let i = 7; i >= 0; i--) {
+      const s = addDays(startOfWeek(new Date()), -7 * i), e = addDays(s, 6);
+      wl.push(s.toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+      wdata.push(+(sum(state.sessions.filter((x) => x.date >= ymd(s) && x.date <= ymd(e))) / 60).toFixed(1));
+    }
+    mk("c-weekly", { type: "line", data: { labels: wl, datasets: [{ label: "Hours", data: wdata, borderColor: "#a78bfa", backgroundColor: "rgba(167,139,250,.15)", fill: true, tension: 0.35 }] }, options: { ...baseOpts(), plugins: { legend: { display: false } } } });
+
+    mk("c-focus", { type: "bar", data: { labels: subs.map((s) => s.name), datasets: [{ label: "Focus", data: subs.map((s) => +(s.focusSum / s.sessions).toFixed(1)), backgroundColor: "#60a5fa", borderRadius: 8 }] }, options: { ...baseOpts(), scales: { ...baseOpts().scales, y: { ...baseOpts().scales.y, max: 5 } }, plugins: { legend: { display: false } } } });
+
+    const buckets = { "<30m": 0, "30–59m": 0, "1–2h": 0, ">2h": 0 };
+    state.sessions.forEach((s) => { if (s.minutes < 30) buckets["<30m"]++; else if (s.minutes < 60) buckets["30–59m"]++; else if (s.minutes <= 120) buckets["1–2h"]++; else buckets[">2h"]++; });
+    mk("c-len", { type: "doughnut", data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: PALETTE, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { color: chartColors().text } } } } });
+  }
+}
+
+function renderHistoryTable() {
+  const q = ($("#h-search")?.value || "").toLowerCase();
+  const sub = $("#h-sub")?.value || "";
+  const rows = state.sessions
+    .filter((s) => (!sub || s.subject === sub) && (!q || (s.subject + " " + (s.notes || "")).toLowerCase().includes(q)))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  $("#histTable").innerHTML = rows.length
+    ? `<table><thead><tr><th>Date</th><th>Subject</th><th>Duration</th><th>Focus</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map((s) => `
+      <tr><td>${parseKey(s.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td><td>${esc(s.subject)}</td><td>${fmt(s.minutes)}</td><td>${s.focus}/5</td><td>${esc(s.notes || "—")}</td>
+      <td><button class="del" data-del="${s.id}" aria-label="Delete"><i data-lucide="trash-2"></i></button></td></tr>`).join("")}</tbody></table>`
+    : empty("history", "No sessions found", "Logged sessions will be listed here.");
+  lucide.createIcons();
+}
+
+/* ---------- render + events ---------- */
+function render() {
+  $("#view").innerHTML = views[currentView]();
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === currentView));
+  updateChrome();
+  bind();
+  lucide.createIcons();
+  drawCharts();
+  if (currentView === "history") renderHistoryTable();
+  $("#sidebar").classList.remove("open");
+}
+
+function updateChrome() {
+  const goalMin = state.settings.weeklyGoalHours * 60, wk = sum(weekSessions());
+  const pct = goalMin ? Math.min(100, Math.round((wk / goalMin) * 100)) : 0;
+  $("#miniPct").textContent = pct + "%";
+  $("#miniBar").style.width = pct + "%";
+  $("#miniText").textContent = `${fmt(wk)} of ${state.settings.weeklyGoalHours}h`;
+  const st = streak();
+  $("#streakText").textContent = `${st} day${st === 1 ? "" : "s"} streak`;
+  $(".streak-pill").classList.toggle("hot", st > 0);
+}
+
+function go(v) { currentView = v; render(); window.scrollTo({ top: 0 }); }
+
+function bind() {
+  document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+
+  const lf = $("#logForm");
+  if (lf) {
+    $("#f-focus").oninput = (e) => ($("#focusVal").textContent = e.target.value);
+    document.querySelectorAll("[data-q]").forEach((c) => (c.onclick = () => {
+      const m = +c.dataset.q; $("#f-h").value = Math.floor(m / 60); $("#f-m").value = m % 60;
+    }));
+    lf.onsubmit = (e) => {
+      e.preventDefault();
+      const minutes = (+$("#f-h").value || 0) * 60 + (+$("#f-m").value || 0);
+      const subject = $("#f-subject").value.trim();
+      if (!subject || minutes <= 0) return toast("Add a subject and a duration");
+      state.sessions.push({ id: Date.now(), subject, minutes, date: $("#f-date").value, focus: +$("#f-focus").value, notes: $("#f-notes").value.trim() });
+      save(); toast("Session saved"); go("overview");
+    };
+  }
+
+  const gf = $("#goalForm");
+  if (gf) gf.onsubmit = (e) => {
+    e.preventDefault();
+    state.settings.weeklyGoalHours = Math.max(1, +$("#g-hours").value || 20);
+    save(); toast("Goal updated"); render();
+  };
+  document.querySelectorAll(".sg").forEach((i) => (i.onchange = () => {
+    state.settings.subjectGoals[i.dataset.sub] = +i.value || 0; save(); render();
+  }));
+
+  document.querySelectorAll("[data-cal]").forEach((b) => (b.onclick = () => {
+    calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +b.dataset.cal, 1); render();
+  }));
+
+  if ($("#h-search")) { $("#h-search").oninput = renderHistoryTable; $("#h-sub").onchange = renderHistoryTable; }
+  if ($("#histTable")) $("#histTable").onclick = (e) => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    state.sessions = state.sessions.filter((s) => s.id !== +b.dataset.del); save(); updateChrome(); renderHistoryTable(); toast("Session deleted");
+  };
+
+  if ($("#s-theme")) {
+    $("#s-theme").onclick = toggleTheme;
+    $("#s-export").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "studysprint-backup.json"; a.click();
+    };
+    $("#s-import").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { const d = JSON.parse(r.result); state = { sessions: d.sessions || [], settings: { ...DEFAULTS.settings, ...(d.settings || {}) } }; save(); toast("Imported"); render(); } catch { toast("Invalid file"); } };
+      r.readAsText(f);
+    };
+    $("#s-demo").onclick = () => {
+      const subj = ["Mathematics", "Physics", "Chemistry", "English"];
+      for (let i = 0; i < 14; i++) if (Math.random() > 0.3) {
+        state.sessions.push({ id: Date.now() + i, subject: subj[Math.floor(Math.random() * 4)], minutes: [25, 45, 60, 90][Math.floor(Math.random() * 4)], date: ymd(addDays(new Date(), -i)), focus: 2 + Math.floor(Math.random() * 4), notes: "Demo session" });
+      }
+      save(); toast("Demo data added"); render();
+    };
+    $("#s-clear").onclick = () => { if (confirm("Delete all study data? This cannot be undone.")) { state = structuredClone(DEFAULTS); save(); applyTheme(); render(); } };
+  }
+}
+
+/* ---------- theme ---------- */
+function applyTheme() {
+  document.documentElement.dataset.theme = state.settings.theme;
+  const ico = $("#themeBtn [data-lucide], #themeBtn svg");
+  if (ico) { $("#themeBtn").innerHTML = `<i data-lucide="${state.settings.theme === "dark" ? "sun" : "moon"}"></i>`; lucide.createIcons(); }
+}
+function toggleTheme() {
+  state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+  save(); applyTheme(); drawCharts();
+}
+
+/* ---------- init ---------- */
+$("#nav").addEventListener("click", (e) => { const b = e.target.closest(".nav-item"); if (b) go(b.dataset.view); });
+$("#themeBtn").onclick = toggleTheme;
+$("#menuBtn").onclick = () => $("#sidebar").classList.toggle("open");
+applyTheme();
+render();
+
+</script>
+</body>
+</html>
